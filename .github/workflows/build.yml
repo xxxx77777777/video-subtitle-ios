@@ -1,0 +1,32 @@
+name: Build unsigned IPA
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source
+        run: |
+          if [ -f source.zip ]; then unzip -o source.zip; fi
+          ls -la
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned
+        run: |
+          xcodebuild -project VideoSubtitle.xcodeproj -scheme VideoSubtitle -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package IPA
+        run: |
+          APP_PATH=$(find build -name 'VideoSubtitle.app' -type d | head -n 1)
+          rm -rf Payload VideoSubtitle-unsigned.ipa
+          mkdir Payload; cp -R "$APP_PATH" Payload/
+          zip -qry VideoSubtitle-unsigned.ipa Payload
+          ls -lh VideoSubtitle-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VideoSubtitle-unsigned-ipa-macos-26
+          path: VideoSubtitle-unsigned.ipa
