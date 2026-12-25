@@ -7,6 +7,7 @@
  * 只查资料/排行/演员作品，不抓下载链接，不处理登录与评论。
  */
 const BASE = "https://javdb.com";
+const MIRRORS = ["https://javdb570.com", "https://javdb36.com", "https://javdb.com"];
 const SYNC_API = ""; // 部署同步后端后填 https://站点域名/api/favs
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
@@ -20,19 +21,27 @@ function coverUrl(id) {
   return id ? "https://c0.jdbstatic.com/covers/" + id.slice(0, 2).toLowerCase() + "/" + id + ".jpg" : "";
 }
 let lastDebug = "";
-function get(path) {
+function getOnce(url, policy) {
   return new Promise((resolve) => {
     $httpClient.get({
-      url: path.startsWith("http") ? path : BASE + path,
+      url: url,
       headers: { "User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9,ja;q=0.8" },
-      timeout: 20000, policy: "兜底切换"
+      timeout: 8000, policy: policy
     }, (err, resp, data) => {
       const body = data || "";
-      lastDebug = "状态 " + (resp ? resp.status : "?") + " · 长度 " + body.length +
-        (err ? " · 错误 " + err : "") + " · 开头: " + clean(body.slice(0, 300));
-      resolve(err ? "" : body);
+      lastDebug = url + " · " + policy + " · 状态 " + (resp ? resp.status : "?") + " · 长度 " + body.length +
+        (err ? " · 错误 " + err : "") + " · 开头: " + clean(body.slice(0, 200));
+      resolve(!err && body.length > 500 ? body : "");
     });
   });
+}
+async function get(path) {
+  if (path.startsWith("http")) return getOnce(path, "DIRECT");
+  for (const base of MIRRORS) {
+    const body = await getOnce(base + path, "DIRECT");
+    if (body) return body;
+  }
+  return getOnce(BASE + path, "兜底切换");
 }
 function parseList(htmlText, limit) {
   const movies = [], seen = {};
