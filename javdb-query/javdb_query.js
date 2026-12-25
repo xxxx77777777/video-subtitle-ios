@@ -7,6 +7,7 @@
  * 只查资料/排行/演员作品，不抓下载链接，不处理登录与评论。
  */
 const BASE = "https://javdb.com";
+const SYNC_API = ""; // 部署同步后端后填 https://站点域名/api/favs
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 function esc(s) {
@@ -24,7 +25,7 @@ function get(path) {
     $httpClient.get({
       url: path.startsWith("http") ? path : BASE + path,
       headers: { "User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9,ja;q=0.8" },
-      timeout: 20
+      timeout: 20000, policy: "兜底切换"
     }, (err, resp, data) => {
       const body = data || "";
       lastDebug = "状态 " + (resp ? resp.status : "?") + " · 长度 " + body.length +
@@ -59,6 +60,49 @@ function parseList(htmlText, limit) {
   }
   return movies;
 }
+
+const SYNC_JS = `
+var SYNC_API = "__SYNC_API__";
+function normF(d){d=d&&typeof d==="object"?d:{};var o={works:[],actors:[],deleted:{works:{},actors:{}},updatedAt:+d.updatedAt||0};
+o.works=(d.works||[]).filter(function(w){return w&&w.code;}).map(function(w){return{code:String(w.code),title:String(w.title||""),cover:String(w.cover||""),url:String(w.url||""),ts:+w.ts||0};});
+o.actors=(d.actors||[]).map(function(a){return typeof a==="string"?{name:a,ts:0}:{name:String(a.name||""),ts:+a.ts||0};}).filter(function(a){return a.name;});
+if(d.deleted){o.deleted.works=d.deleted.works||{};o.deleted.actors=d.deleted.actors||{};}return o;}
+function loadF(){try{return normF(JSON.parse(localStorage.getItem("javdb_favs")||"{}"));}catch(e){return normF({});}}
+function saveF(f){f.updatedAt=Date.now();localStorage.setItem("javdb_favs",JSON.stringify(f));}
+function mergeF(a,b){a=normF(a);b=normF(b);var o=normF({});
+[a,b].forEach(function(src){for(var k in src.deleted.works)o.deleted.works[k]=Math.max(o.deleted.works[k]||0,+src.deleted.works[k]||0);
+for(var k2 in src.deleted.actors)o.deleted.actors[k2]=Math.max(o.deleted.actors[k2]||0,+src.deleted.actors[k2]||0);});
+var works={};a.works.concat(b.works).forEach(function(w){if(!works[w.code]||w.ts>works[w.code].ts)works[w.code]=w;});
+o.works=Object.keys(works).map(function(k){return works[k];}).filter(function(w){return w.ts>(o.deleted.works[w.code]||0);}).sort(function(x,y){return y.ts-x.ts;});
+var actors={};a.actors.concat(b.actors).forEach(function(x){if(!actors[x.name]||x.ts>actors[x.name].ts)actors[x.name]=x;});
+o.actors=Object.keys(actors).map(function(k){return actors[k];}).filter(function(x){return x.ts>(o.deleted.actors[x.name]||0);}).sort(function(x,y){return y.ts-x.ts;});
+o.updatedAt=Math.max(a.updatedAt,b.updatedAt);return o;}
+function syncCode(){return localStorage.getItem("javdb_sync_code")||"";}
+function setStatus(t){var el=document.getElementById("syncStatus");if(el)el.textContent=t;}
+function syncPush(){var code=syncCode();if(!SYNC_API){setStatus("云同步未部署");return Promise.resolve();}
+if(!code){setStatus("未设置同步码，仅本地收藏");return Promise.resolve();}
+setStatus("同步中…");
+return fetch(SYNC_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code,data:loadF()})})
+.then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+.then(function(remote){saveF(mergeF(loadF(),remote));setStatus("已同步 "+new Date().toLocaleTimeString());if(window.renderF)renderF();})
+.catch(function(e){setStatus("同步失败："+e.message);});}
+function syncPull(){var code=syncCode();if(!SYNC_API){setStatus("云同步未部署");return Promise.resolve();}
+if(!code){setStatus("未设置同步码，仅本地收藏");return Promise.resolve();}
+setStatus("同步中…");
+return fetch(SYNC_API+"?code="+encodeURIComponent(code))
+.then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+.then(function(remote){saveF(mergeF(loadF(),remote));if(window.renderF)renderF();return syncPush();})
+.catch(function(e){setStatus("同步失败："+e.message);});}
+function favActor(name,el){var f=loadF();var now=Date.now();delete f.deleted.actors[name];
+var ex=f.actors.filter(function(a){return a.name===name;})[0];if(ex)ex.ts=now;else f.actors.unshift({name:name,ts:now});
+saveF(f);el.textContent="★已收藏演员";syncPush();}
+function favWork(el){var f=loadF();var now=Date.now();var code=el.dataset.code;delete f.deleted.works[code];
+var ex=f.works.filter(function(w){return w.code===code;})[0];
+if(ex){ex.ts=now;}else{f.works.unshift({code:code,title:el.dataset.title,cover:el.dataset.cover,url:el.dataset.url,ts:now});}
+saveF(f);el.textContent="★已收藏";syncPush();}
+`;
+function syncScript() { return "<script>" + SYNC_JS.replace("__SYNC_API__", SYNC_API) + "</" + "script>"; }
+
 function render(title, movies, note) {
   const cards = movies.map((it, i) => `
     <div class="card">
@@ -79,7 +123,7 @@ function render(title, movies, note) {
 a{color:#6ab0ff;text-decoration:none;font-size:14px}</style></head>
 <body><h3>${esc(title)}</h3>${title.indexOf("演员 ")===0 ? `<p><a href="javascript:void(0)" onclick="favActor('${esc(title.replace(/^演员 | 作品$/g, ""))}',this)">☆收藏这个演员</a></p>` : ""}${note ? `<p style="color:#aaa">${esc(note)}</p>` : ""}
 ${cards || "<p>没解析到作品。调试信息：" + esc(lastDebug) + "</p>"}
-<p><a href="/">主页</a> · <a href="/fav">我的收藏</a></p><script>function loadF(){try{return JSON.parse(localStorage.getItem("javdb_favs")||"{\"works\":[],\"actors\":[]}");}catch(e){return{works:[],actors:[]};}}function saveF(f){localStorage.setItem("javdb_favs",JSON.stringify(f));}function favActor(name,el){var f=loadF();if(f.actors.indexOf(name)<0){f.actors.unshift(name);saveF(f);}el.textContent="★已收藏演员";}function favWork(el){var f=loadF();var w={code:el.dataset.code,title:el.dataset.title,cover:el.dataset.cover,url:el.dataset.url};if(!f.works.some(function(x){return x.code===w.code;})){f.works.unshift(w);saveF(f);}el.textContent="★已收藏";}</script>
+<p><a href="/">主页</a> · <a href="/fav">我的收藏</a> <span id="syncStatus" style="color:#888;font-size:12px"></span></p>${syncScript()}
 </body></html>`;
   $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: body } });
 }
@@ -113,17 +157,18 @@ button{padding:12px 18px;border:0;border-radius:10px;background:#2b6cb0;color:#f
 .card img{width:110px;height:auto;border-radius:6px;object-fit:cover}
 .t{font-weight:600;line-height:1.4}a{color:#6ab0ff;text-decoration:none;font-size:14px}
 .meta{color:#aaa;font-size:13px;margin:4px 0}</style></head>
-<body><h3>我的收藏</h3><div id="list"></div><p><a href="/">主页</a></p>
+<body><h3>我的收藏</h3><p style="color:#aaa;font-size:13px">云同步：各设备填同一个同步码即可互通，至少6位，自己记好。</p><div style="display:flex;gap:8px"><input id="syncCodeInput" placeholder="同步码" style="flex:1;padding:10px;border-radius:8px;border:1px solid #333;background:#1e1e1e;color:#eee;font-size:15px"><button onclick="saveSyncCode()" style="padding:10px 16px;border:0;border-radius:8px;background:#2b6cb0;color:#fff">保存并同步</button></div><p id="syncStatus" style="color:#888;font-size:12px"></p><div id="list"></div><p><a href="/">主页</a></p>
+${syncScript()}
 <script>
-function loadF(){try{return JSON.parse(localStorage.getItem("javdb_favs")||"{\"works\":[],\"actors\":[]}");}catch(e){return{works:[],actors:[]};}}
-function saveF(f){localStorage.setItem("javdb_favs",JSON.stringify(f));}
 function renderF(){var f=loadF();var h="";
-if(f.actors.length){h+="<h4>演员</h4>"+f.actors.map(function(a,i){return '<div class="card"><div class="info"><div class="t">'+a+'</div><a href="/actor/'+encodeURIComponent(a)+'">作品</a> · <a href="javascript:void(0)" onclick="delA('+i+')">删除</a></div></div>';}).join("");}
+if(f.actors.length){h+="<h4>演员</h4>"+f.actors.map(function(a,i){return '<div class="card"><div class="info"><div class="t">'+a.name+'</div><a href="/actor/'+encodeURIComponent(a.name)+'">作品</a> · <a href="javascript:void(0)" onclick="delA('+i+')">删除</a></div></div>';}).join("");}
 if(f.works.length){h+="<h4>作品</h4>"+f.works.map(function(w,i){return '<div class="card"><img src="'+w.cover+'"><div class="info"><div class="t">'+w.code+" "+w.title+'</div><a href="'+w.url+'">详情</a> · <a href="javascript:void(0)" onclick="delW('+i+')">删除</a></div></div>';}).join("");}
 document.getElementById("list").innerHTML=h||"<p>还没有收藏。在查询结果里点 ☆收藏，或在演员页收藏演员。</p>";}
-function delW(i){var f=loadF();f.works.splice(i,1);saveF(f);renderF();}
-function delA(i){var f=loadF();f.actors.splice(i,1);saveF(f);renderF();}
-renderF();
+function delW(i){var f=loadF();var w=f.works[i];if(w)f.deleted.works[w.code]=Date.now();f.works.splice(i,1);saveF(f);renderF();syncPush();}
+function delA(i){var f=loadF();var a=f.actors[i];if(a)f.deleted.actors[a.name]=Date.now();f.actors.splice(i,1);saveF(f);renderF();syncPush();}
+function saveSyncCode(){var v=document.getElementById("syncCodeInput").value.trim();if(v.length<6){setStatus("同步码至少6位");return;}localStorage.setItem("javdb_sync_code",v);syncPull();}
+document.getElementById("syncCodeInput").value=syncCode();
+renderF();syncPull();
 </script></body></html>`;
       return $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: fav } });
     }
