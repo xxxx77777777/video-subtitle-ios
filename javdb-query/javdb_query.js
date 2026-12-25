@@ -18,13 +18,19 @@ function clean(s) {
 function coverUrl(id) {
   return id ? "https://c0.jdbstatic.com/covers/" + id.slice(0, 2).toLowerCase() + "/" + id + ".jpg" : "";
 }
+let lastDebug = "";
 function get(path) {
   return new Promise((resolve) => {
     $httpClient.get({
       url: path.startsWith("http") ? path : BASE + path,
       headers: { "User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9,ja;q=0.8" },
       timeout: 20
-    }, (err, resp, data) => resolve(err ? "" : (data || "")));
+    }, (err, resp, data) => {
+      const body = data || "";
+      lastDebug = "状态 " + (resp ? resp.status : "?") + " · 长度 " + body.length +
+        (err ? " · 错误 " + err : "") + " · 开头: " + clean(body.slice(0, 300));
+      resolve(err ? "" : body);
+    });
   });
 }
 function parseList(htmlText, limit) {
@@ -72,7 +78,7 @@ function render(title, movies, note) {
 .t{font-weight:600;line-height:1.4}.meta{color:#aaa;font-size:13px;margin:4px 0}
 a{color:#6ab0ff;text-decoration:none;font-size:14px}</style></head>
 <body><h3>${esc(title)}</h3>${note ? `<p style="color:#aaa">${esc(note)}</p>` : ""}
-${cards || "<p>没解析到作品，页面结构可能变了，或当前网络被 javdb 挡。</p>"}
+${cards || "<p>没解析到作品。调试信息：" + esc(lastDebug) + "</p>"}
 <p style="color:#888;font-size:12px">javdb.query/SNOS-334 查番号 · javdb.query/rank/daily 排行 · javdb.query/actor/演员名</p>
 </body></html>`;
   $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: body } });
