@@ -1,4 +1,4 @@
-#!name = JavDB 查询
+#!name = JavDB 一键查询
 #!desc = 浏览器打开 https://javdb.query/SNOS-334 查番号，https://javdb.query/rank/daily 看日榜，https://javdb.query/actor/演员名 查演员作品。只查资料，不抓下载链接。
 #!author = Muse
 #!icon = https://raw.githubusercontent.com/xxxx77777777/video-subtitle-ios/main/javdb-query/icon.png
