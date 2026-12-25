@@ -8,7 +8,7 @@
  */
 const BASE = "https://javdb.com";
 const MIRRORS = ["https://javdb570.com", "https://javdb36.com", "https://javdb.com"];
-const SYNC_API = ""; // 部署同步后端后填 https://站点域名/api/favs
+const SYNC_API = "https://marvelous-jelly-01577a.netlify.app/api/favs"; // 部署同步后端后填 https://站点域名/api/favs
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 function esc(s) {
