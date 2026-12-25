@@ -67,7 +67,7 @@ function render(title, movies, note) {
         <div class="t">${i + 1}. ${esc(it.code)} ${esc(it.title)}</div>
         <div class="meta">${esc([it.date, it.duration, it.score ? "评分 " + it.score : ""].filter(Boolean).join(" | "))}</div>
         ${it.actors && it.actors.length ? `<div class="meta">演员: ${esc(it.actors.join("、"))}</div>` : ""}
-        <a href="${esc(it.url)}">详情</a> · <a href="${esc(it.cover)}">封面</a>
+        <a href="${esc(it.url)}">详情</a> · <a href="${esc(it.cover)}">封面</a> · <a href="javascript:void(0)" onclick="favWork(this)" data-code="${esc(it.code)}" data-title="${esc(it.title)}" data-cover="${esc(it.cover)}" data-url="${esc(it.url)}">☆收藏</a>
       </div>
     </div>`).join("");
   const body = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
@@ -77,9 +77,9 @@ function render(title, movies, note) {
 .card img{width:110px;height:auto;border-radius:6px;object-fit:cover}
 .t{font-weight:600;line-height:1.4}.meta{color:#aaa;font-size:13px;margin:4px 0}
 a{color:#6ab0ff;text-decoration:none;font-size:14px}</style></head>
-<body><h3>${esc(title)}</h3>${note ? `<p style="color:#aaa">${esc(note)}</p>` : ""}
+<body><h3>${esc(title)}</h3>${title.indexOf("演员 ")===0 ? `<p><a href="javascript:void(0)" onclick="favActor('${esc(title.replace(/^演员 | 作品$/g, ""))}',this)">☆收藏这个演员</a></p>` : ""}${note ? `<p style="color:#aaa">${esc(note)}</p>` : ""}
 ${cards || "<p>没解析到作品。调试信息：" + esc(lastDebug) + "</p>"}
-<p style="color:#888;font-size:12px">javdb.query/SNOS-334 查番号 · javdb.query/rank/daily 排行 · javdb.query/actor/演员名</p>
+<p><a href="/">主页</a> · <a href="/fav">我的收藏</a></p><script>function loadF(){try{return JSON.parse(localStorage.getItem("javdb_favs")||"{\"works\":[],\"actors\":[]}");}catch(e){return{works:[],actors:[]};}}function saveF(f){localStorage.setItem("javdb_favs",JSON.stringify(f));}function favActor(name,el){var f=loadF();if(f.actors.indexOf(name)<0){f.actors.unshift(name);saveF(f);}el.textContent="★已收藏演员";}function favWork(el){var f=loadF();var w={code:el.dataset.code,title:el.dataset.title,cover:el.dataset.cover,url:el.dataset.url};if(!f.works.some(function(x){return x.code===w.code;})){f.works.unshift(w);saveF(f);}el.textContent="★已收藏";}</script>
 </body></html>`;
   $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: body } });
 }
@@ -99,10 +99,33 @@ button{padding:12px 18px;border:0;border-radius:10px;background:#2b6cb0;color:#f
 <body><h3>JavDB 查询</h3>
 <label>番号查询</label><div class="row"><input id="code" placeholder="如 SNOS-334" autocapitalize="characters"><button onclick="go('code','/')">查询</button></div>
 <label>演员作品</label><div class="row"><input id="actor" placeholder="如 瀬戸環奈"><button onclick="go('actor','/actor/')">查询</button></div>
+<label>我的收藏</label><div class="rank"><a href="/fav">收藏的作品和演员</a></div>
 <label>有码排行榜</label><div class="rank"><a href="/rank/daily">日榜</a><a href="/rank/weekly">周榜</a><a href="/rank/monthly">月榜</a></div>
 <script>function go(id,prefix){var v=document.getElementById(id).value.trim();if(v)location.href=prefix+encodeURIComponent(v);}</script>
 </body></html>`;
       return $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: home } });
+    }
+    if (path === "fav") {
+      const fav = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>我的收藏</title>
+<style>body{font-family:-apple-system,sans-serif;margin:12px;background:#111;color:#eee}
+.card{display:flex;gap:10px;margin:12px 0;background:#1e1e1e;border-radius:10px;padding:10px}
+.card img{width:110px;height:auto;border-radius:6px;object-fit:cover}
+.t{font-weight:600;line-height:1.4}a{color:#6ab0ff;text-decoration:none;font-size:14px}
+.meta{color:#aaa;font-size:13px;margin:4px 0}</style></head>
+<body><h3>我的收藏</h3><div id="list"></div><p><a href="/">主页</a></p>
+<script>
+function loadF(){try{return JSON.parse(localStorage.getItem("javdb_favs")||"{\"works\":[],\"actors\":[]}");}catch(e){return{works:[],actors:[]};}}
+function saveF(f){localStorage.setItem("javdb_favs",JSON.stringify(f));}
+function renderF(){var f=loadF();var h="";
+if(f.actors.length){h+="<h4>演员</h4>"+f.actors.map(function(a,i){return '<div class="card"><div class="info"><div class="t">'+a+'</div><a href="/actor/'+encodeURIComponent(a)+'">作品</a> · <a href="javascript:void(0)" onclick="delA('+i+')">删除</a></div></div>';}).join("");}
+if(f.works.length){h+="<h4>作品</h4>"+f.works.map(function(w,i){return '<div class="card"><img src="'+w.cover+'"><div class="info"><div class="t">'+w.code+" "+w.title+'</div><a href="'+w.url+'">详情</a> · <a href="javascript:void(0)" onclick="delW('+i+')">删除</a></div></div>';}).join("");}
+document.getElementById("list").innerHTML=h||"<p>还没有收藏。在查询结果里点 ☆收藏，或在演员页收藏演员。</p>";}
+function delW(i){var f=loadF();f.works.splice(i,1);saveF(f);renderF();}
+function delA(i){var f=loadF();f.actors.splice(i,1);saveF(f);renderF();}
+renderF();
+</script></body></html>`;
+      return $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: fav } });
     }
     if (path.startsWith("rank/")) {
       const period = path.split("/")[1] || "daily";
