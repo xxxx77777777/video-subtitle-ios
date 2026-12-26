@@ -236,7 +236,7 @@ renderF();syncPull();
         if (thumb.startsWith("//")) thumb = "https:" + thumb; if (thumb.startsWith("/")) thumb = BASE + thumb;
         if (!seenI[large] && !/\/covers\//.test(large) && !/\/covers\//.test(thumb)) { seenI[large] = 1; imgs.push({ thumb: thumb, large: large }); }
       }
-      const vidM = html.match(/<source[^>]+src="([^"]+\.mp4[^"]*)"/) || html.match(/data-src="([^"]+\.mp4[^"]*)"/) || html.match(/"(https?:[^"]+\.mp4[^"]*)"/);
+      const vidM = html.match(/id="preview-video"[\s\S]{0,500}?(?:src|data-src)="([^"]+)"/) || html.match(/<source[^>]+src="([^"]+\.mp4[^"]*)"/) || html.match(/data-src="([^"]+\.mp4[^"]*)"/) || html.match(/"(https?:[^"]+\.mp4[^"]*)"/);
       const trailer = vidM ? vidM[1].replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'") : "";
       const reviews = [];
       const revRe = /class="review-item"[^>]*>([\s\S]*?)(?=class="review-item"|<\/section>|$)/g; let rm;
