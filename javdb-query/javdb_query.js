@@ -102,13 +102,16 @@ return fetch(SYNC_API+"?code="+encodeURIComponent(code))
 .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
 .then(function(remote){saveF(mergeF(loadF(),remote));if(window.renderF)renderF();return syncPush();})
 .catch(function(e){setStatus("同步失败："+e.message);});}
-function favActor(name,el){var f=loadF();var now=Date.now();delete f.deleted.actors[name];
-var ex=f.actors.filter(function(a){return a.name===name;})[0];if(ex)ex.ts=now;else f.actors.unshift({name:name,ts:now});
-saveF(f);el.textContent="★已收藏演员";syncPush();}
-function favWork(el){var f=loadF();var now=Date.now();var code=el.dataset.code;delete f.deleted.works[code];
+function favActor(name,el){var f=loadF();var now=Date.now();
+var ex=f.actors.filter(function(a){return a.name===name;})[0];
+if(ex){f.actors=f.actors.filter(function(a){return a.name!==name;});f.deleted.actors[name]=now;el.textContent="☆收藏这个演员";}
+else{delete f.deleted.actors[name];f.actors.unshift({name:name,ts:now});el.textContent="★已收藏演员（点取消）";}
+saveF(f);syncPush();}
+function favWork(el){var f=loadF();var now=Date.now();var code=el.dataset.code;
 var ex=f.works.filter(function(w){return w.code===code;})[0];
-if(ex){ex.ts=now;}else{f.works.unshift({code:code,title:el.dataset.title,cover:el.dataset.cover,url:el.dataset.url,ts:now});}
-saveF(f);el.textContent="★已收藏";syncPush();}
+if(ex){f.works=f.works.filter(function(w){return w.code!==code;});f.deleted.works[code]=now;el.textContent="☆收藏";}
+else{delete f.deleted.works[code];f.works.unshift({code:code,title:el.dataset.title,cover:el.dataset.cover,url:el.dataset.url,ts:now});el.textContent="★已收藏（点取消）";}
+saveF(f);syncPush();}
 `;
 function syncScript() { return "<script>" + SYNC_JS.replace("__SYNC_API__", SYNC_API) + "</" + "script>"; }
 
