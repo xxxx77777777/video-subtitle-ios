@@ -37,11 +37,9 @@ function getOnce(url, policy, extraHeaders) {
 }
 async function get(path) {
   if (path.startsWith("http")) return getOnce(path, "DIRECT");
-  for (const base of MIRRORS) {
-    const body = await getOnce(base + path, "DIRECT");
-    if (body) return body;
-  }
-  return getOnce(BASE + path, "兜底切换");
+  const tries = MIRRORS.map(base => getOnce(base + path, "DIRECT")).concat([getOnce(BASE + path, "兜底切换")]);
+  const results = await Promise.all(tries);
+  return results.find(Boolean) || "";
 }
 function parseList(htmlText, limit) {
   const movies = [], seen = {};

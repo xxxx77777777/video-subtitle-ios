@@ -5,8 +5,8 @@
 #!loon_version = 3.5.1(983)
 
 [Script]
-http-request ^https?://javdb\.query/ script-path=https://raw.githubusercontent.com/xxxx77777777/video-subtitle-ios/main/javdb-query/javdb_query.js?v=20261226q, requires-body=false, tag=JavDB查询, enable=true
-http-request ^https?://javdb\d*\.com/ script-path=https://raw.githubusercontent.com/xxxx77777777/video-subtitle-ios/main/javdb-query/javdb_query.js?v=20261226q, requires-body=false, tag=JavDB登录态, enable=true
+http-request ^https?://javdb\.query/ script-path=https://raw.githubusercontent.com/xxxx77777777/video-subtitle-ios/main/javdb-query/javdb_query.js?v=20261226r, requires-body=false, tag=JavDB查询, enable=true
+http-request ^https?://javdb\d*\.com/ script-path=https://raw.githubusercontent.com/xxxx77777777/video-subtitle-ios/main/javdb-query/javdb_query.js?v=20261226r, requires-body=false, tag=JavDB登录态, enable=true
 
 [Mitm]
 hostname = javdb.query, javdb.com, javdb570.com, javdb36.com
