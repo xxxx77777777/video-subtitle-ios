@@ -234,7 +234,7 @@ renderF();syncPull();
         let large = gm[1].replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'"); if (large.startsWith("//")) large = "https:" + large; if (large.startsWith("/")) large = BASE + large;
         const sm = gm[2].match(/src="([^"]+)"/); let thumb = sm ? sm[1].replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'") : large;
         if (thumb.startsWith("//")) thumb = "https:" + thumb; if (thumb.startsWith("/")) thumb = BASE + thumb;
-        if (!seenI[large]) { seenI[large] = 1; imgs.push({ thumb: thumb, large: large }); }
+        if (!seenI[large] && !/\/covers\//.test(large) && !/\/covers\//.test(thumb)) { seenI[large] = 1; imgs.push({ thumb: thumb, large: large }); }
       }
       const vidM = html.match(/<source[^>]+src="([^"]+\.mp4[^"]*)"/) || html.match(/data-src="([^"]+\.mp4[^"]*)"/) || html.match(/"(https?:[^"]+\.mp4[^"]*)"/);
       const trailer = vidM ? vidM[1].replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'") : "";
