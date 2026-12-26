@@ -269,10 +269,10 @@ renderF();syncPull();
       }
       if (!actors.length) return render("收藏演员新作", [], "没读到收藏演员。登录状态长度 " + ck.length + "，字段：" + ck.split(";").map(x=>x.split("=")[0].trim()).join(",") + "。调试：" + lastDebug);
       const all = [];
-      for (const a of actors) {
+      await Promise.all(actors.slice(0, 20).map(async a => {
         const pg = await get("/actors/" + a.id + "?page=1");
         parseList(pg, 3).forEach(w => { w.title = "【" + a.name + "】" + w.title; all.push(w); });
-      }
+      }));
       all.sort((x, y) => (y.date || "").localeCompare(x.date || ""));
       return render("收藏演员最近新作（" + actors.length + " 位）", all.slice(0, 60), "按发行日期从新到旧，每位取最新 3 部");
     }
