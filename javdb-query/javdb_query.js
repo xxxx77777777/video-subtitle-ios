@@ -250,9 +250,14 @@ renderF();syncPull();
       let coll = await getOnce(BASE + "/users/collection_actors", "兜底切换", { Cookie: ck });
       if (!coll || !/collection|收藏|演員|演员/.test(coll)) { for (const base of MIRRORS) { const c2 = await getOnce(base + "/users/collection_actors", "DIRECT", { Cookie: ck }); if (c2) { coll = c2; break; } } }
       const actors = [], seenA = {};
-      const are = /href="\/actors\/([A-Za-z0-9]+)"[^>]*>([^<]{1,30})</g; let am2;
+      const are = /href="\/actors\/([A-Za-z0-9]+)"/g; let am2;
       while ((am2 = are.exec(coll)) !== null && actors.length < 30) {
-        const nm = clean(am2[2]); if (!nm || seenA[am2[1]] || !/[A-Z0-9]/.test(am2[1]) || /演员|演員|库|庫|有码|无码|歐美|欧美/.test(nm)) continue; seenA[am2[1]] = 1; actors.push({ id: am2[1], name: nm });
+        const id = am2[1]; if (seenA[id] || !/[A-Z0-9]/.test(id)) continue;
+        const block = coll.slice(am2.index, am2.index + 800);
+        const nmM = block.match(/<strong[^>]*>([^<]+)<\/strong>/) || block.match(/alt="([^"]+)"/) || block.match(/>([^<]{2,30})</);
+        const nm = nmM ? clean(nmM[1]) : id;
+        if (/演员|演員|库|庫|歐美|欧美/.test(nm)) continue;
+        seenA[id] = 1; actors.push({ id: id, name: nm });
       }
       if (!actors.length) return render("收藏演员新作", [], "没读到收藏演员，可能登录已过期：重新在 Safari 登录 javdb.com 后再刷新。调试：" + lastDebug);
       const all = [];
