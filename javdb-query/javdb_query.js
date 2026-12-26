@@ -121,7 +121,7 @@ function render(title, movies, note) {
         <div class="t">${i + 1}. ${esc(it.code)} ${esc(it.title)}</div>
         <div class="meta">${esc([it.date, it.duration, it.score ? "评分 " + it.score : ""].filter(Boolean).join(" | "))}</div>
         ${it.actors && it.actors.length ? `<div class="meta">演员: ${esc(it.actors.join("、"))}</div>` : ""}
-        <a href="/v/${esc(it.id)}">详情</a> · <a href="${esc(it.cover)}" onclick="event.stopPropagation()">封面</a> · <a href="javascript:void(0)" onclick="event.stopPropagation();favWork(this)" data-code="${esc(it.code)}" data-title="${esc(it.title)}" data-cover="${esc(it.cover)}" data-url="${esc(it.url)}">☆收藏</a>
+        <a href="/v/${esc(it.id)}">详情</a> · <a href="javascript:void(0)" onclick="event.stopPropagation();favWork(this)" data-code="${esc(it.code)}" data-title="${esc(it.title)}" data-cover="${esc(it.cover)}" data-url="${esc(it.url)}">☆收藏</a>
       </div>
     </div>`).join("");
   const body = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
@@ -139,7 +139,7 @@ input:focus{border-color:#8e8e93}button{padding:13px 20px;border:0;border-radius
 a{color:#d6d6da;text-decoration:none;font-size:14px}.card a{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:999px;background:#3a3a3d}
 p{color:#c7c7cc}
 </style></head>
-<body><h3>${esc(title)}</h3>${title.indexOf("演员 ")===0 ? `<p><a href="javascript:void(0)" onclick="favActor('${esc(title.replace(/^演员 | 作品$/g, ""))}',this)">☆收藏这个演员</a></p>` : ""}${note ? `<p style="color:#aaa">${esc(note)}</p>` : ""}
+<body><h3>${esc(title)}</h3><p><a href="javascript:void(0)" onclick="favWork(this)" data-code="${esc(title.split(" ")[0])}" data-title="${esc(title)}" data-cover="${esc(coverUrl(vid))}" data-url="${esc(BASE + "/v/" + vid)}">☆收藏</a></p>${syncScript()}${title.indexOf("演员 ")===0 ? `<p><a href="javascript:void(0)" onclick="favActor('${esc(title.replace(/^演员 | 作品$/g, ""))}',this)">☆收藏这个演员</a></p>` : ""}${note ? `<p style="color:#aaa">${esc(note)}</p>` : ""}
 ${cards || "<p>没解析到作品。调试信息：" + esc(lastDebug) + "</p>"}
 <p><a href="/">主页</a> · <a href="/fav">我的收藏</a> <span id="syncStatus" style="color:#888;font-size:12px"></span></p>${syncScript()}
 </body></html>`;
@@ -200,8 +200,8 @@ p{color:#c7c7cc}
 ${syncScript()}
 <script>
 function renderF(){var f=loadF();var h="";
-if(f.actors.length){h+="<h4>演员</h4>"+f.actors.map(function(a,i){return '<div class="card" onclick="location.href='/v/${esc(it.id)}'"><div class="info"><div class="t">'+a.name+'</div><a href="/actor/'+encodeURIComponent(a.name)+'">作品</a> · <a href="javascript:void(0)" onclick="delA('+i+')">删除</a></div></div>';}).join("");}
-if(f.works.length){h+="<h4>作品</h4>"+f.works.map(function(w,i){return '<div class="card" onclick="location.href='/v/${esc(it.id)}'"><img src="'+w.cover+'"><div class="info"><div class="t">'+w.code+" "+w.title+'</div><a href="'+w.url+'">详情</a> · <a href="javascript:void(0)" onclick="delW('+i+')">删除</a></div></div>';}).join("");}
+if(f.actors.length){h+="<h4>演员</h4>"+f.actors.map(function(a,i){return '<div class="card"><div class="info"><div class="t">'+a.name+'</div><a href="/actor/'+encodeURIComponent(a.name)+'">作品</a> · <a href="javascript:void(0)" onclick="delA('+i+')">删除</a></div></div>';}).join("");}
+if(f.works.length){h+="<h4>作品</h4>"+f.works.map(function(w,i){return '<div class="card"><img src="'+w.cover+'"><div class="info"><div class="t">'+w.code+" "+w.title+'</div><a href="'+w.url+'">详情</a> · <a href="javascript:void(0)" onclick="delW('+i+')">删除</a></div></div>';}).join("");}
 document.getElementById("list").innerHTML=h||"<p>还没有收藏。在查询结果里点 ☆收藏，或在演员页收藏演员。</p>";}
 function delW(i){var f=loadF();var w=f.works[i];if(w)f.deleted.works[w.code]=Date.now();f.works.splice(i,1);saveF(f);renderF();syncPush();}
 function delA(i){var f=loadF();var a=f.actors[i];if(a)f.deleted.actors[a.name]=Date.now();f.actors.splice(i,1);saveF(f);renderF();syncPush();}
@@ -240,7 +240,7 @@ renderF();syncPull();
       const revRe = /class="review-item"[^>]*>([\s\S]*?)(?=class="review-item"|<\/section>|$)/g; let rm;
       while ((rm = revRe.exec(html)) !== null && reviews.length < 30) { const t = clean(rm[1]); if (t.length > 2) reviews.push(t.slice(0, 600)); }
       const body = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>*{box-sizing:border-box}body{font-family:-apple-system,sans-serif;margin:0 auto;max-width:760px;padding:18px 14px 36px;background:#232325;color:#f2f2f2;line-height:1.55}h3{font-size:20px;line-height:1.45}.cover{width:100%;border-radius:16px}.info{background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:6px 14px;margin:14px 0}.info div{padding:8px 0;border-bottom:1px solid #3a3a3d}.info div:last-child{border:0}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;background:#2e2e30;padding:6px;border-radius:12px}.grid img{width:100%;border-radius:4px;aspect-ratio:4/3;object-fit:cover;background:#1c1c1e}#lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:99;align-items:center;justify-content:center;padding:12px}#lb img{max-width:100%;max-height:100%;border-radius:12px}#lb button{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:12px;background:rgba(60,60,64,.85);color:#fff;font-size:30px}#lbp{left:8px}#lbn{right:8px}#lbc{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#ddd}video{width:100%;border-radius:16px;background:#000}.rev{background:#2e2e30;border-radius:14px;padding:12px;margin:10px 0;color:#ddd}a{color:#d6d6da}h4{margin:20px 0 10px}</style></head><body>
-      <h3>${esc(title)}</h3>
+      <h3>${esc(title)}</h3><p><a href="javascript:void(0)" onclick="favWork(this)" data-code="${esc(title.split(" ")[0])}" data-title="${esc(title)}" data-cover="${esc(coverUrl(vid))}" data-url="${esc(BASE + "/v/" + vid)}">☆收藏</a></p>${syncScript()}
       <img class="cover" src="${esc(coverUrl(vid))}">
       ${trailer ? `<h4>预告</h4><video controls playsinline preload="auto" referrerpolicy="unsafe-url" poster="${esc(coverUrl(vid))}" src="${esc(trailer)}"></video><p><a href="${esc(trailer)}">打不开点这里打开预告</a></p>` : ""}
       <h4>详细介绍</h4><div class="info">${infos.map(x => `<div>${esc(x)}</div>`).join("") || "<div>暂无</div>"}</div>
