@@ -144,7 +144,7 @@ p{color:#c7c7cc}
 <body><h3>${esc(title)}</h3>${syncScript()}${title.indexOf("演员 ")===0 ? `<p><a href="javascript:void(0)" onclick="favActor('${esc(title.replace(/^演员 | 作品$/g, ""))}',this)">☆收藏这个演员</a></p>` : ""}${note ? `<p style="color:#aaa">${esc(note)}</p>` : ""}${(function(){var c={};movies.forEach(function(m){(m.tags||[]).forEach(function(t){c[t]=(c[t]||0)+1;});});var ks=Object.keys(c).sort(function(a,b){return c[b]-c[a];});if(!ks.length)return "";return '<div class="chips"><button class="chip on" onclick="filterTag(this,\'\')">全部</button>'+ks.map(function(k){return '<button class="chip" onclick="filterTag(this,\''+esc(k)+'\')">'+esc(k)+'('+c[k]+')</button>';}).join("")+'</div><script>function filterTag(el,t){document.querySelectorAll(".chip").forEach(function(x){x.classList.remove("on");});el.classList.add("on");document.querySelectorAll(".card").forEach(function(card){card.style.display=(!t||(card.dataset.tags||"").split(",").indexOf(t)>=0)?"flex":"none";});}<\/script>';})()}
 ${cards || "<p>没解析到作品。调试信息：" + esc(lastDebug) + "</p>"}
 <p><a href="/">主页</a> · <a href="/fav">我的收藏</a> <span id="syncStatus" style="color:#888;font-size:12px"></span></p>${syncScript()}
-</body></html>`;
+<script>document.querySelectorAll(".t").forEach(function(el){var m=el.textContent.match(/^([0-9]+\.\s*[A-Z0-9-]+)\s+(.*)$/);if(!m)return;fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=zh-CN&dt=t&q="+encodeURIComponent(m[2])).then(function(r){return r.json();}).then(function(j){var t=j[0].map(function(x){return x[0];}).join("");if(t)el.textContent=m[1]+" "+t;}).catch(function(){});});<\/script></body></html>`;
   $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: body } });
 }
 
