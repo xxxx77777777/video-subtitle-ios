@@ -218,8 +218,8 @@ renderF();syncPull();
       const vid = path.slice(2).split("/")[0];
       const ck2 = typeof $persistentStore !== "undefined" ? ($persistentStore.read("javdb_cookie") || "") : "";
       let html = "";
-      for (const base of MIRRORS) { html = await getOnce(base + "/v/" + vid, "DIRECT", ck2 ? { Cookie: ck2 } : {}); if (html && /movie-panel-info|video-detail/.test(html)) break; }
-      if (!html || !/movie-panel-info|video-detail/.test(html)) html = await getOnce(BASE + "/v/" + vid, "兜底切换", ck2 ? { Cookie: ck2 } : {});
+      for (const base of MIRRORS) { html = await getOnce(base + "/v/" + vid, "DIRECT"); if (html && /movie-panel-info|video-detail/.test(html)) break; }
+      if (!html || !/movie-panel-info|video-detail/.test(html)) html = await getOnce(BASE + "/v/" + vid, "DIRECT", ck2 ? { Cookie: ck2 } : {});
       if (!html) return render("作品详情", [], "没拿到详情页。调试：" + lastDebug);
       const titleM = html.match(/<h2[^>]*class="[^"]*title[^"]*"[^>]*>([\s\S]*?)<\/h2>/) || html.match(/<title>([^<]+)<\/title>/);
       const title = titleM ? clean(titleM[1]).replace(/\s*\|\s*JavDB.*$/, "") : vid;
@@ -255,8 +255,8 @@ renderF();syncPull();
     if (path === "updates") {
       const ck = typeof $persistentStore !== "undefined" ? ($persistentStore.read("javdb_cookie") || "") : "";
       if (!ck) return render("收藏演员新作", [], "还没拿到登录状态：先在 Safari 打开 javdb.com 登录您的账号，再回来刷新本页。");
-      let coll = await getOnce(BASE + "/users/collection_actors", "兜底切换", { Cookie: ck });
-      if (!coll || !/collection|收藏|演員|演员/.test(coll)) { for (const base of MIRRORS) { const c2 = await getOnce(base + "/users/collection_actors", "DIRECT", { Cookie: ck }); if (c2) { coll = c2; break; } } }
+      let coll = await getOnce(BASE + "/users/collection_actors", "DIRECT", { Cookie: ck });
+      if (!coll || !/\/actors\//.test(coll)) coll = await getOnce(BASE + "/users/collection_actors", "兜底切换", { Cookie: ck });
       const actors = [], seenA = {};
       const are = /href="\/actors\/([A-Za-z0-9]+)"/g; let am2;
       while ((am2 = are.exec(coll)) !== null && actors.length < 30) {
