@@ -51,7 +51,7 @@ function parseList(htmlText, limit) {
     seen[id] = 1;
     const block = htmlText.slice(Math.max(0, m.index - 200), m.index + 2500);
     const item = { id: id, code: "", title: "", date: "", duration: "", score: "",
-                   cover: coverUrl(id), url: BASE + "/v/" + id };
+                   cover: coverUrl(id), url: BASE + "/v/" + id, tags: [] };
     const t = block.match(/<strong[^>]*>([^<]+)<\/strong>\s*([^<]*)/);
     if (t) { item.code = clean(t[1]); item.title = clean(t[2]); }
     if (!item.title) { const tt = block.match(/title="([^"]+)"/); if (tt) item.title = clean(tt[1]); }
@@ -63,6 +63,8 @@ function parseList(htmlText, limit) {
     if (du) item.duration = du[1] + "分钟";
     const s = block.replace(/\d{4}-\d{2}-\d{2}/g, "").match(/(\d\.\d{1,2})/);
     if (s && parseFloat(s[1]) > 0 && parseFloat(s[1]) <= 5) item.score = s[1];
+    const tagM = block.match(/class="tags"[^>]*>([\s\S]*?)<\/div>/);
+    if (tagM) { const tre = />([^<]{1,20})</g; let tm; while ((tm = tre.exec(tagM[1])) !== null) { const tg = clean(tm[1]); if (tg) item.tags.push(tg); } }
     movies.push(item);
   }
   return movies;
@@ -115,7 +117,7 @@ function syncScript() { return "<script>" + SYNC_JS.replace("__SYNC_API__", SYNC
 
 function render(title, movies, note) {
   const cards = movies.map((it, i) => `
-    <div class="card" onclick="location.href='/v/${esc(it.id)}'">
+    <div class="card" data-tags="${esc((it.tags||[]).join(","))}" onclick="location.href='/v/${esc(it.id)}'">
       <img src="${esc(it.cover)}" loading="lazy">
       <div class="info">
         <div class="t">${i + 1}. ${esc(it.code)} ${esc(it.title)}</div>
@@ -133,13 +135,13 @@ label{display:block;color:#aaa;font-size:13px;margin:18px 0 7px}
 .row{display:flex;gap:8px}input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid #4a4a4d;background:#333336;color:#fff;font-size:16px;outline:none}
 input:focus{border-color:#8e8e93}button{padding:13px 20px;border:0;border-radius:14px;background:#f2f2f2;color:#1c1c1e;font-size:16px;font-weight:600}
 .rank{display:flex;gap:8px;flex-wrap:wrap}.rank a{flex:1;text-align:center;padding:13px 6px;border-radius:14px;background:#333336;color:#fff;text-decoration:none;font-weight:600;border:1px solid #454549}
-.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{padding:8px 14px;border-radius:8px;background:#3a3a3d;color:#eee;font-size:14px;font-weight:400}.chip.on{background:#f2f2f2;color:#1c1c1e;font-weight:650}.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
 .card img{width:112px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#1c1c1e;flex:none}
 .info{min-width:0}.t{font-weight:650;line-height:1.45;word-break:break-word}.meta{color:#a7a7ad;font-size:13px;margin:5px 0}
 a{color:#d6d6da;text-decoration:none;font-size:14px}.card a{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:999px;background:#3a3a3d}
 p{color:#c7c7cc}
 </style></head>
-<body><h3>${esc(title)}</h3><p><a href="javascript:void(0)" onclick="favWork(this)" data-code="${esc(title.split(" ")[0])}" data-title="${esc(title)}" data-cover="${esc(coverUrl(vid))}" data-url="${esc(BASE + "/v/" + vid)}">☆收藏</a></p>${syncScript()}${title.indexOf("演员 ")===0 ? `<p><a href="javascript:void(0)" onclick="favActor('${esc(title.replace(/^演员 | 作品$/g, ""))}',this)">☆收藏这个演员</a></p>` : ""}${note ? `<p style="color:#aaa">${esc(note)}</p>` : ""}
+<body><h3>${esc(title)}</h3><p><a href="javascript:void(0)" onclick="favWork(this)" data-code="${esc(title.split(" ")[0])}" data-title="${esc(title)}" data-cover="${esc(coverUrl(vid))}" data-url="${esc(BASE + "/v/" + vid)}">☆收藏</a></p>${syncScript()}${title.indexOf("演员 ")===0 ? `<p><a href="javascript:void(0)" onclick="favActor('${esc(title.replace(/^演员 | 作品$/g, ""))}',this)">☆收藏这个演员</a></p>` : ""}${note ? `<p style="color:#aaa">${esc(note)}</p>` : ""}${(function(){var c={};movies.forEach(function(m){(m.tags||[]).forEach(function(t){c[t]=(c[t]||0)+1;});});var ks=Object.keys(c).sort(function(a,b){return c[b]-c[a];});if(!ks.length)return "";return '<div class="chips"><button class="chip on" onclick="filterTag(this,\'\')">全部</button>'+ks.map(function(k){return '<button class="chip" onclick="filterTag(this,\''+esc(k)+'\')">'+esc(k)+'('+c[k]+')</button>';}).join("")+'</div><script>function filterTag(el,t){document.querySelectorAll(".chip").forEach(function(x){x.classList.remove("on");});el.classList.add("on");document.querySelectorAll(".card").forEach(function(card){card.style.display=(!t||(card.dataset.tags||"").split(",").indexOf(t)>=0)?"flex":"none";});}<\/script>';})()}
 ${cards || "<p>没解析到作品。调试信息：" + esc(lastDebug) + "</p>"}
 <p><a href="/">主页</a> · <a href="/fav">我的收藏</a> <span id="syncStatus" style="color:#888;font-size:12px"></span></p>${syncScript()}
 </body></html>`;
@@ -165,7 +167,7 @@ label{display:block;color:#aaa;font-size:13px;margin:18px 0 7px}
 .row{display:flex;gap:8px}input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid #4a4a4d;background:#333336;color:#fff;font-size:16px;outline:none}
 input:focus{border-color:#8e8e93}button{padding:13px 20px;border:0;border-radius:14px;background:#f2f2f2;color:#1c1c1e;font-size:16px;font-weight:600}
 .rank{display:flex;gap:8px;flex-wrap:wrap}.rank a{flex:1;text-align:center;padding:13px 6px;border-radius:14px;background:#333336;color:#fff;text-decoration:none;font-weight:600;border:1px solid #454549}
-.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{padding:8px 14px;border-radius:8px;background:#3a3a3d;color:#eee;font-size:14px;font-weight:400}.chip.on{background:#f2f2f2;color:#1c1c1e;font-weight:650}.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
 .card img{width:112px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#1c1c1e;flex:none}
 .info{min-width:0}.t{font-weight:650;line-height:1.45;word-break:break-word}.meta{color:#a7a7ad;font-size:13px;margin:5px 0}
 a{color:#d6d6da;text-decoration:none;font-size:14px}.card a{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:999px;background:#3a3a3d}
@@ -190,7 +192,7 @@ label{display:block;color:#aaa;font-size:13px;margin:18px 0 7px}
 .row{display:flex;gap:8px}input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid #4a4a4d;background:#333336;color:#fff;font-size:16px;outline:none}
 input:focus{border-color:#8e8e93}button{padding:13px 20px;border:0;border-radius:14px;background:#f2f2f2;color:#1c1c1e;font-size:16px;font-weight:600}
 .rank{display:flex;gap:8px;flex-wrap:wrap}.rank a{flex:1;text-align:center;padding:13px 6px;border-radius:14px;background:#333336;color:#fff;text-decoration:none;font-weight:600;border:1px solid #454549}
-.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{padding:8px 14px;border-radius:8px;background:#3a3a3d;color:#eee;font-size:14px;font-weight:400}.chip.on{background:#f2f2f2;color:#1c1c1e;font-weight:650}.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
 .card img{width:112px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#1c1c1e;flex:none}
 .info{min-width:0}.t{font-weight:650;line-height:1.45;word-break:break-word}.meta{color:#a7a7ad;font-size:13px;margin:5px 0}
 a{color:#d6d6da;text-decoration:none;font-size:14px}.card a{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:999px;background:#3a3a3d}
