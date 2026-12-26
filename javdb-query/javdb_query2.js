@@ -153,7 +153,7 @@ ${cards || "<p>没解析到作品。调试信息：" + esc(lastDebug) + "</p>"}
     const url = $request.url || "";
     if (/javdb\d*\.com/.test(url)) {
       const ck = ($request.headers && ($request.headers.Cookie || $request.headers.cookie)) || "";
-      if (ck && ck.length > 20 && typeof $persistentStore !== "undefined") $persistentStore.write(ck, "javdb_cookie");
+      if (ck && ck.length > 20 && typeof $persistentStore !== "undefined") $persistentStore.write(ck, "javdb_cookie"); const ua2 = $request.headers["User-Agent"] || $request.headers["user-agent"] || ""; if (ua2) $persistentStore.write(ua2, "javdb_ua");
       return $done({});
     }
     const path = decodeURIComponent(url.replace(/^https?:\/\/javdb\.query\/?/, "")).replace(/\/$/, "");
@@ -255,8 +255,8 @@ renderF();syncPull();
     if (path === "updates") {
       const ck = typeof $persistentStore !== "undefined" ? ($persistentStore.read("javdb_cookie") || "") : "";
       if (!ck) return render("收藏演员新作", [], "还没拿到登录状态：先在 Safari 打开 javdb.com 登录您的账号，再回来刷新本页。");
-      let coll = await getOnce(BASE + "/users/collection_actors", "DIRECT", { Cookie: ck });
-      if (!coll || !/\/actors\//.test(coll)) coll = await getOnce(BASE + "/users/collection_actors", "兜底切换", { Cookie: ck });
+      const ua3 = $persistentStore.read("javdb_ua") || UA; let coll = await getOnce(BASE + "/users/collection_actors", "DIRECT", { Cookie: ck, "User-Agent": ua3 });
+      if (!coll || !/\/actors\//.test(coll)) coll = await getOnce(BASE + "/users/collection_actors", "兜底切换", { Cookie: ck, "User-Agent": ua3 });
       const actors = [], seenA = {};
       const are = /href="\/actors\/([A-Za-z0-9]+)"/g; let am2;
       while ((am2 = are.exec(coll)) !== null && actors.length < 30) {
