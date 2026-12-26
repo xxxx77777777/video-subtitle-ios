@@ -120,7 +120,7 @@ function render(title, movies, note) {
         <div class="t">${i + 1}. ${esc(it.code)} ${esc(it.title)}</div>
         <div class="meta">${esc([it.date, it.duration, it.score ? "评分 " + it.score : ""].filter(Boolean).join(" | "))}</div>
         ${it.actors && it.actors.length ? `<div class="meta">演员: ${esc(it.actors.join("、"))}</div>` : ""}
-        <a href="${esc(it.url)}">详情</a> · <a href="${esc(it.cover)}">封面</a> · <a href="javascript:void(0)" onclick="favWork(this)" data-code="${esc(it.code)}" data-title="${esc(it.title)}" data-cover="${esc(it.cover)}" data-url="${esc(it.url)}">☆收藏</a>
+        <a href="/v/${esc(it.id)}">详情</a> · <a href="${esc(it.cover)}">封面</a> · <a href="javascript:void(0)" onclick="favWork(this)" data-code="${esc(it.code)}" data-title="${esc(it.title)}" data-cover="${esc(it.cover)}" data-url="${esc(it.url)}">☆收藏</a>
       </div>
     </div>`).join("");
   const body = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
@@ -210,6 +210,40 @@ renderF();syncPull();
 </script></body></html>`;
       return $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: fav } });
     }
+
+    if (path.startsWith("v/")) {
+      const vid = path.slice(2).split("/")[0];
+      const ck2 = typeof $persistentStore !== "undefined" ? ($persistentStore.read("javdb_cookie") || "") : "";
+      let html = "";
+      for (const base of MIRRORS) { html = await getOnce(base + "/v/" + vid, "DIRECT", ck2 ? { Cookie: ck2 } : {}); if (html && /movie-panel-info|video-detail/.test(html)) break; }
+      if (!html || !/movie-panel-info|video-detail/.test(html)) html = await getOnce(BASE + "/v/" + vid, "兜底切换", ck2 ? { Cookie: ck2 } : {});
+      if (!html) return render("作品详情", [], "没拿到详情页。调试：" + lastDebug);
+      const titleM = html.match(/<h2[^>]*class="[^"]*title[^"]*"[^>]*>([\s\S]*?)<\/h2>/) || html.match(/<title>([^<]+)<\/title>/);
+      const title = titleM ? clean(titleM[1]).replace(/\s*\|\s*JavDB.*$/, "") : vid;
+      const infos = [];
+      const infoRe = /<div class="panel-block">([\s\S]*?)<\/div>/g; let im;
+      while ((im = infoRe.exec(html)) !== null && infos.length < 20) {
+        const txt = clean(im[1]); if (txt && !/磁力|下載|下载/.test(txt)) infos.push(txt);
+      }
+      const imgs = [], seenI = {};
+      const imgRe = /class="tile-item"[^>]*href="([^"]+)"/g; let gm;
+      while ((gm = imgRe.exec(html)) !== null && imgs.length < 30) { const u = gm[1].replace(/&amp;/g, "&"); if (!seenI[u]) { seenI[u] = 1; imgs.push(u); } }
+      const vidM = html.match(/<source[^>]+src="([^"]+\.mp4[^"]*)"/) || html.match(/data-src="([^"]+\.mp4[^"]*)"/) || html.match(/"(https?:[^"]+\.mp4[^"]*)"/);
+      const trailer = vidM ? vidM[1].replace(/&amp;/g, "&") : "";
+      const reviews = [];
+      const revRe = /class="review-item"[^>]*>([\s\S]*?)(?=class="review-item"|<\/section>|$)/g; let rm;
+      while ((rm = revRe.exec(html)) !== null && reviews.length < 30) { const t = clean(rm[1]); if (t.length > 2) reviews.push(t.slice(0, 600)); }
+      const body = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>*{box-sizing:border-box}body{font-family:-apple-system,sans-serif;margin:0 auto;max-width:760px;padding:18px 14px 36px;background:#232325;color:#f2f2f2;line-height:1.55}h3{font-size:20px;line-height:1.45}.cover{width:100%;border-radius:16px}.info{background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:6px 14px;margin:14px 0}.info div{padding:8px 0;border-bottom:1px solid #3a3a3d}.info div:last-child{border:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid img{width:100%;border-radius:12px;aspect-ratio:3/2;object-fit:cover}video{width:100%;border-radius:16px;background:#000}.rev{background:#2e2e30;border-radius:14px;padding:12px;margin:10px 0;color:#ddd}a{color:#d6d6da}h4{margin:20px 0 10px}</style></head><body>
+      <h3>${esc(title)}</h3>
+      <img class="cover" src="${esc(coverUrl(vid))}">
+      ${trailer ? `<h4>预告</h4><video controls playsinline preload="metadata" src="${esc(trailer)}"></video>` : ""}
+      <h4>详细介绍</h4><div class="info">${infos.map(x => `<div>${esc(x)}</div>`).join("") || "<div>暂无</div>"}</div>
+      ${imgs.length ? `<h4>照片（${imgs.length}）</h4><div class="grid">${imgs.map(u => `<a href="${esc(u)}"><img loading="lazy" src="${esc(u)}"></a>`).join("")}</div>` : ""}
+      <h4>评论（${reviews.length}）</h4>${reviews.length ? reviews.map(r => `<div class="rev">${esc(r)}</div>`).join("") : "<p>没读到评论，可能需要登录或暂无评论。</p>"}
+      <p><a href="/">主页</a> · <a href="${esc(BASE + "/v/" + vid)}">原站详情</a></p></body></html>`;
+      return $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: body } });
+    }
+
     if (path === "updates") {
       const ck = typeof $persistentStore !== "undefined" ? ($persistentStore.read("javdb_cookie") || "") : "";
       if (!ck) return render("收藏演员新作", [], "还没拿到登录状态：先在 Safari 打开 javdb.com 登录您的账号，再回来刷新本页。");
