@@ -21,11 +21,11 @@ function coverUrl(id) {
   return id ? "https://c0.jdbstatic.com/covers/" + id.slice(0, 2).toLowerCase() + "/" + id + ".jpg" : "";
 }
 let lastDebug = "";
-function getOnce(url, policy) {
+function getOnce(url, policy, extraHeaders) {
   return new Promise((resolve) => {
     $httpClient.get({
       url: url,
-      headers: { "User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9,ja;q=0.8" },
+      headers: Object.assign({ "User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9,ja;q=0.8" }, extraHeaders || {}),
       timeout: 8000, policy: policy
     }, (err, resp, data) => {
       const body = data || "";
@@ -140,6 +140,11 @@ ${cards || "<p>没解析到作品。调试信息：" + esc(lastDebug) + "</p>"}
 (async () => {
   try {
     const url = $request.url || "";
+    if (/javdb\d*\.com/.test(url)) {
+      const ck = ($request.headers && ($request.headers.Cookie || $request.headers.cookie)) || "";
+      if (ck && ck.length > 20 && typeof $persistentStore !== "undefined") $persistentStore.write(ck, "javdb_cookie");
+      return $done({});
+    }
     const path = decodeURIComponent(url.replace(/^https?:\/\/javdb\.query\/?/, "")).replace(/\/$/, "");
     if (!path) {
       const home = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
@@ -152,7 +157,7 @@ button{padding:12px 18px;border:0;border-radius:10px;background:#2b6cb0;color:#f
 <body><h3>JavDB 查询</h3>
 <label>番号查询</label><div class="row"><input id="code" placeholder="如 SNOS-334" autocapitalize="characters"><button onclick="go('code','/')">查询</button></div>
 <label>演员作品</label><div class="row"><input id="actor" placeholder="如 瀬戸環奈"><button onclick="go('actor','/actor/')">查询</button></div>
-<label>我的收藏</label><div class="rank"><a href="/fav">收藏的作品和演员</a></div>
+<label>账号收藏演员新作</label><div class="rank"><a href="/updates">看最近更新</a></div><label>我的收藏</label><div class="rank"><a href="/fav">收藏的作品和演员</a></div>
 <label>有码排行榜</label><div class="rank"><a href="/rank/daily">日榜</a><a href="/rank/weekly">周榜</a><a href="/rank/monthly">月榜</a></div>
 <script>function go(id,prefix){var v=document.getElementById(id).value.trim();if(v)location.href=prefix+encodeURIComponent(v);}</script>
 </body></html>`;
@@ -181,6 +186,27 @@ renderF();syncPull();
 </script></body></html>`;
       return $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: fav } });
     }
+    if (path === "updates") {
+      const ck = typeof $persistentStore !== "undefined" ? ($persistentStore.read("javdb_cookie") || "") : "";
+      if (!ck) return render("收藏演员新作", [], "还没拿到登录状态：先在 Safari 打开 javdb.com 登录您的账号，再回来刷新本页。");
+      let coll = "";
+      for (const base of MIRRORS) { coll = await getOnce(base + "/users/collection_actors", "DIRECT", { Cookie: ck }); if (coll && /\/actors\//.test(coll)) break; }
+      if (!coll || !/\/actors\//.test(coll)) coll = await getOnce(BASE + "/users/collection_actors", "兜底切换", { Cookie: ck });
+      const actors = [], seenA = {};
+      const are = /href="\/actors\/([A-Za-z0-9]+)"[^>]*>([^<]{1,30})</g; let am2;
+      while ((am2 = are.exec(coll)) !== null && actors.length < 30) {
+        const nm = clean(am2[2]); if (!nm || seenA[am2[1]]) continue; seenA[am2[1]] = 1; actors.push({ id: am2[1], name: nm });
+      }
+      if (!actors.length) return render("收藏演员新作", [], "没读到收藏演员，可能登录已过期：重新在 Safari 登录 javdb.com 后再刷新。调试：" + lastDebug);
+      const all = [];
+      for (const a of actors) {
+        const pg = await get("/actors/" + a.id + "?page=1");
+        parseList(pg, 3).forEach(w => { w.title = "【" + a.name + "】" + w.title; all.push(w); });
+      }
+      all.sort((x, y) => (y.date || "").localeCompare(x.date || ""));
+      return render("收藏演员最近新作（" + actors.length + " 位）", all.slice(0, 60), "按发行日期从新到旧，每位取最新 3 部");
+    }
+
     if (path.startsWith("rank/")) {
       const period = path.split("/")[1] || "daily";
       const names = { daily: "日榜", weekly: "周榜", monthly: "月榜" };
