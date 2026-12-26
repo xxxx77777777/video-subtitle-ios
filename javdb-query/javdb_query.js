@@ -117,13 +117,13 @@ function syncScript() { return "<script>" + SYNC_JS.replace("__SYNC_API__", SYNC
 
 function render(title, movies, note) {
   const cards = movies.map((it, i) => `
-    <div class="card">
+    <div class="card" onclick="location.href='/v/${esc(it.id)}'">
       <img src="${esc(it.cover)}" loading="lazy">
       <div class="info">
         <div class="t">${i + 1}. ${esc(it.code)} ${esc(it.title)}</div>
         <div class="meta">${esc([it.date, it.duration, it.score ? "评分 " + it.score : ""].filter(Boolean).join(" | "))}</div>
         ${it.actors && it.actors.length ? `<div class="meta">演员: ${esc(it.actors.join("、"))}</div>` : ""}
-        <a href="/v/${esc(it.id)}">详情</a> · <a href="${esc(it.cover)}">封面</a> · <a href="javascript:void(0)" onclick="favWork(this)" data-code="${esc(it.code)}" data-title="${esc(it.title)}" data-cover="${esc(it.cover)}" data-url="${esc(it.url)}">☆收藏</a>
+        <a href="/v/${esc(it.id)}">详情</a> · <a href="${esc(it.cover)}" onclick="event.stopPropagation()">封面</a> · <a href="javascript:void(0)" onclick="event.stopPropagation();favWork(this)" data-code="${esc(it.code)}" data-title="${esc(it.title)}" data-cover="${esc(it.cover)}" data-url="${esc(it.url)}">☆收藏</a>
       </div>
     </div>`).join("");
   const body = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
@@ -202,8 +202,8 @@ p{color:#c7c7cc}
 ${syncScript()}
 <script>
 function renderF(){var f=loadF();var h="";
-if(f.actors.length){h+="<h4>演员</h4>"+f.actors.map(function(a,i){return '<div class="card"><div class="info"><div class="t">'+a.name+'</div><a href="/actor/'+encodeURIComponent(a.name)+'">作品</a> · <a href="javascript:void(0)" onclick="delA('+i+')">删除</a></div></div>';}).join("");}
-if(f.works.length){h+="<h4>作品</h4>"+f.works.map(function(w,i){return '<div class="card"><img src="'+w.cover+'"><div class="info"><div class="t">'+w.code+" "+w.title+'</div><a href="'+w.url+'">详情</a> · <a href="javascript:void(0)" onclick="delW('+i+')">删除</a></div></div>';}).join("");}
+if(f.actors.length){h+="<h4>演员</h4>"+f.actors.map(function(a,i){return '<div class="card" onclick="location.href='/v/${esc(it.id)}'"><div class="info"><div class="t">'+a.name+'</div><a href="/actor/'+encodeURIComponent(a.name)+'">作品</a> · <a href="javascript:void(0)" onclick="delA('+i+')">删除</a></div></div>';}).join("");}
+if(f.works.length){h+="<h4>作品</h4>"+f.works.map(function(w,i){return '<div class="card" onclick="location.href='/v/${esc(it.id)}'"><img src="'+w.cover+'"><div class="info"><div class="t">'+w.code+" "+w.title+'</div><a href="'+w.url+'">详情</a> · <a href="javascript:void(0)" onclick="delW('+i+')">删除</a></div></div>';}).join("");}
 document.getElementById("list").innerHTML=h||"<p>还没有收藏。在查询结果里点 ☆收藏，或在演员页收藏演员。</p>";}
 function delW(i){var f=loadF();var w=f.works[i];if(w)f.deleted.works[w.code]=Date.now();f.works.splice(i,1);saveF(f);renderF();syncPush();}
 function delA(i){var f=loadF();var a=f.actors[i];if(a)f.deleted.actors[a.name]=Date.now();f.actors.splice(i,1);saveF(f);renderF();syncPush();}
