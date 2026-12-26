@@ -136,7 +136,7 @@ label{display:block;color:#aaa;font-size:13px;margin:18px 0 7px}
 input:focus{border-color:#8e8e93}button{padding:13px 20px;border:0;border-radius:14px;background:#f2f2f2;color:#1c1c1e;font-size:16px;font-weight:600}
 .rank{display:flex;gap:8px;flex-wrap:wrap}.rank a{flex:1;text-align:center;padding:13px 6px;border-radius:14px;background:#333336;color:#fff;text-decoration:none;font-weight:600;border:1px solid #454549}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{padding:8px 14px;border-radius:8px;background:#3a3a3d;color:#eee;font-size:14px;font-weight:400}.chip.on{background:#f2f2f2;color:#1c1c1e;font-weight:650}.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
-.card img{width:112px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#1c1c1e;flex:none}
+.card img{width:140px;height:auto;object-fit:contain;border-radius:10px;background:#1c1c1e;flex:none}
 .info{min-width:0}.t{font-weight:650;line-height:1.45;word-break:break-word}.meta{color:#a7a7ad;font-size:13px;margin:5px 0}
 a{color:#d6d6da;text-decoration:none;font-size:14px}.card a{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:999px;background:#3a3a3d}
 p{color:#c7c7cc}
@@ -168,7 +168,7 @@ label{display:block;color:#aaa;font-size:13px;margin:18px 0 7px}
 input:focus{border-color:#8e8e93}button{padding:13px 20px;border:0;border-radius:14px;background:#f2f2f2;color:#1c1c1e;font-size:16px;font-weight:600}
 .rank{display:flex;gap:8px;flex-wrap:wrap}.rank a{flex:1;text-align:center;padding:13px 6px;border-radius:14px;background:#333336;color:#fff;text-decoration:none;font-weight:600;border:1px solid #454549}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{padding:8px 14px;border-radius:8px;background:#3a3a3d;color:#eee;font-size:14px;font-weight:400}.chip.on{background:#f2f2f2;color:#1c1c1e;font-weight:650}.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
-.card img{width:112px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#1c1c1e;flex:none}
+.card img{width:140px;height:auto;object-fit:contain;border-radius:10px;background:#1c1c1e;flex:none}
 .info{min-width:0}.t{font-weight:650;line-height:1.45;word-break:break-word}.meta{color:#a7a7ad;font-size:13px;margin:5px 0}
 a{color:#d6d6da;text-decoration:none;font-size:14px}.card a{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:999px;background:#3a3a3d}
 p{color:#c7c7cc}
@@ -193,7 +193,7 @@ label{display:block;color:#aaa;font-size:13px;margin:18px 0 7px}
 input:focus{border-color:#8e8e93}button{padding:13px 20px;border:0;border-radius:14px;background:#f2f2f2;color:#1c1c1e;font-size:16px;font-weight:600}
 .rank{display:flex;gap:8px;flex-wrap:wrap}.rank a{flex:1;text-align:center;padding:13px 6px;border-radius:14px;background:#333336;color:#fff;text-decoration:none;font-weight:600;border:1px solid #454549}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{padding:8px 14px;border-radius:8px;background:#3a3a3d;color:#eee;font-size:14px;font-weight:400}.chip.on{background:#f2f2f2;color:#1c1c1e;font-weight:650}.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
-.card img{width:112px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#1c1c1e;flex:none}
+.card img{width:140px;height:auto;object-fit:contain;border-radius:10px;background:#1c1c1e;flex:none}
 .info{min-width:0}.t{font-weight:650;line-height:1.45;word-break:break-word}.meta{color:#a7a7ad;font-size:13px;margin:5px 0}
 a{color:#d6d6da;text-decoration:none;font-size:14px}.card a{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:999px;background:#3a3a3d}
 p{color:#c7c7cc}
