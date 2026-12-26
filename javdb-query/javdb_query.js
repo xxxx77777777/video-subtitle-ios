@@ -195,7 +195,7 @@ renderF();syncPull();
       const actors = [], seenA = {};
       const are = /href="\/actors\/([A-Za-z0-9]+)"[^>]*>([^<]{1,30})</g; let am2;
       while ((am2 = are.exec(coll)) !== null && actors.length < 30) {
-        const nm = clean(am2[2]); if (!nm || seenA[am2[1]]) continue; seenA[am2[1]] = 1; actors.push({ id: am2[1], name: nm });
+        const nm = clean(am2[2]); if (!nm || seenA[am2[1]] || !/[A-Z0-9]/.test(am2[1]) || /演员|演員|库|庫|有码|无码|歐美|欧美/.test(nm)) continue; seenA[am2[1]] = 1; actors.push({ id: am2[1], name: nm });
       }
       if (!actors.length) return render("收藏演员新作", [], "没读到收藏演员，可能登录已过期：重新在 Safari 登录 javdb.com 后再刷新。调试：" + lastDebug);
       const all = [];
