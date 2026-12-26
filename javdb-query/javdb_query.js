@@ -125,11 +125,19 @@ function render(title, movies, note) {
     </div>`).join("");
   const body = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<style>body{font-family:-apple-system,sans-serif;margin:12px;background:#111;color:#eee}
-.card{display:flex;gap:10px;margin:12px 0;background:#1e1e1e;border-radius:10px;padding:10px}
-.card img{width:110px;height:auto;border-radius:6px;object-fit:cover}
-.t{font-weight:600;line-height:1.4}.meta{color:#aaa;font-size:13px;margin:4px 0}
-a{color:#6ab0ff;text-decoration:none;font-size:14px}</style></head>
+<style>
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;margin:0 auto;max-width:760px;padding:18px 14px 36px;background:#232325;color:#f2f2f2;line-height:1.5}
+h3{font-size:22px;margin:4px 0 16px;letter-spacing:.02em}h4{margin:18px 0 8px;color:#ddd}
+label{display:block;color:#aaa;font-size:13px;margin:18px 0 7px}
+.row{display:flex;gap:8px}input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid #4a4a4d;background:#333336;color:#fff;font-size:16px;outline:none}
+input:focus{border-color:#8e8e93}button{padding:13px 20px;border:0;border-radius:14px;background:#f2f2f2;color:#1c1c1e;font-size:16px;font-weight:600}
+.rank{display:flex;gap:8px;flex-wrap:wrap}.rank a{flex:1;text-align:center;padding:13px 6px;border-radius:14px;background:#333336;color:#fff;text-decoration:none;font-weight:600;border:1px solid #454549}
+.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
+.card img{width:112px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#1c1c1e;flex:none}
+.info{min-width:0}.t{font-weight:650;line-height:1.45;word-break:break-word}.meta{color:#a7a7ad;font-size:13px;margin:5px 0}
+a{color:#d6d6da;text-decoration:none;font-size:14px}.card a{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:999px;background:#3a3a3d}
+p{color:#c7c7cc}
+</style></head>
 <body><h3>${esc(title)}</h3>${title.indexOf("演员 ")===0 ? `<p><a href="javascript:void(0)" onclick="favActor('${esc(title.replace(/^演员 | 作品$/g, ""))}',this)">☆收藏这个演员</a></p>` : ""}${note ? `<p style="color:#aaa">${esc(note)}</p>` : ""}
 ${cards || "<p>没解析到作品。调试信息：" + esc(lastDebug) + "</p>"}
 <p><a href="/">主页</a> · <a href="/fav">我的收藏</a> <span id="syncStatus" style="color:#888;font-size:12px"></span></p>${syncScript()}
@@ -149,11 +157,19 @@ ${cards || "<p>没解析到作品。调试信息：" + esc(lastDebug) + "</p>"}
     if (!path) {
       const home = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>JavDB 查询</title>
-<style>body{font-family:-apple-system,sans-serif;margin:16px;background:#111;color:#eee}
-h3{margin:8px 0 16px}label{display:block;color:#aaa;font-size:13px;margin:14px 0 6px}
-.row{display:flex;gap:8px}input{flex:1;padding:12px;border-radius:10px;border:1px solid #333;background:#1e1e1e;color:#eee;font-size:16px}
-button{padding:12px 18px;border:0;border-radius:10px;background:#2b6cb0;color:#fff;font-size:16px}
-.rank{display:flex;gap:8px;margin-top:6px}.rank a{flex:1;text-align:center;padding:12px 0;border-radius:10px;background:#1e1e1e;color:#6ab0ff;text-decoration:none}</style></head>
+<style>
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;margin:0 auto;max-width:760px;padding:18px 14px 36px;background:#232325;color:#f2f2f2;line-height:1.5}
+h3{font-size:22px;margin:4px 0 16px;letter-spacing:.02em}h4{margin:18px 0 8px;color:#ddd}
+label{display:block;color:#aaa;font-size:13px;margin:18px 0 7px}
+.row{display:flex;gap:8px}input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid #4a4a4d;background:#333336;color:#fff;font-size:16px;outline:none}
+input:focus{border-color:#8e8e93}button{padding:13px 20px;border:0;border-radius:14px;background:#f2f2f2;color:#1c1c1e;font-size:16px;font-weight:600}
+.rank{display:flex;gap:8px;flex-wrap:wrap}.rank a{flex:1;text-align:center;padding:13px 6px;border-radius:14px;background:#333336;color:#fff;text-decoration:none;font-weight:600;border:1px solid #454549}
+.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
+.card img{width:112px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#1c1c1e;flex:none}
+.info{min-width:0}.t{font-weight:650;line-height:1.45;word-break:break-word}.meta{color:#a7a7ad;font-size:13px;margin:5px 0}
+a{color:#d6d6da;text-decoration:none;font-size:14px}.card a{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:999px;background:#3a3a3d}
+p{color:#c7c7cc}
+</style></head>
 <body><h3>JavDB 查询</h3>
 <label>番号查询</label><div class="row"><input id="code" placeholder="如 SNOS-334" autocapitalize="characters"><button onclick="go('code','/')">查询</button></div>
 <label>演员作品</label><div class="row"><input id="actor" placeholder="如 瀬戸環奈"><button onclick="go('actor','/actor/')">查询</button></div>
@@ -166,11 +182,19 @@ button{padding:12px 18px;border:0;border-radius:10px;background:#2b6cb0;color:#f
     if (path === "fav") {
       const fav = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>我的收藏</title>
-<style>body{font-family:-apple-system,sans-serif;margin:12px;background:#111;color:#eee}
-.card{display:flex;gap:10px;margin:12px 0;background:#1e1e1e;border-radius:10px;padding:10px}
-.card img{width:110px;height:auto;border-radius:6px;object-fit:cover}
-.t{font-weight:600;line-height:1.4}a{color:#6ab0ff;text-decoration:none;font-size:14px}
-.meta{color:#aaa;font-size:13px;margin:4px 0}</style></head>
+<style>
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;margin:0 auto;max-width:760px;padding:18px 14px 36px;background:#232325;color:#f2f2f2;line-height:1.5}
+h3{font-size:22px;margin:4px 0 16px;letter-spacing:.02em}h4{margin:18px 0 8px;color:#ddd}
+label{display:block;color:#aaa;font-size:13px;margin:18px 0 7px}
+.row{display:flex;gap:8px}input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid #4a4a4d;background:#333336;color:#fff;font-size:16px;outline:none}
+input:focus{border-color:#8e8e93}button{padding:13px 20px;border:0;border-radius:14px;background:#f2f2f2;color:#1c1c1e;font-size:16px;font-weight:600}
+.rank{display:flex;gap:8px;flex-wrap:wrap}.rank a{flex:1;text-align:center;padding:13px 6px;border-radius:14px;background:#333336;color:#fff;text-decoration:none;font-weight:600;border:1px solid #454549}
+.card{display:flex;gap:12px;margin:12px 0;background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:12px;align-items:flex-start}
+.card img{width:112px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#1c1c1e;flex:none}
+.info{min-width:0}.t{font-weight:650;line-height:1.45;word-break:break-word}.meta{color:#a7a7ad;font-size:13px;margin:5px 0}
+a{color:#d6d6da;text-decoration:none;font-size:14px}.card a{display:inline-block;margin-top:4px;padding:5px 10px;border-radius:999px;background:#3a3a3d}
+p{color:#c7c7cc}
+</style></head>
 <body><h3>我的收藏</h3><p style="color:#aaa;font-size:13px">云同步：各设备填同一个同步码即可互通，至少6位，自己记好。</p><div style="display:flex;gap:8px"><input id="syncCodeInput" placeholder="同步码" style="flex:1;padding:10px;border-radius:8px;border:1px solid #333;background:#1e1e1e;color:#eee;font-size:15px"><button onclick="saveSyncCode()" style="padding:10px 16px;border:0;border-radius:8px;background:#2b6cb0;color:#fff">保存并同步</button></div><p id="syncStatus" style="color:#888;font-size:12px"></p><div id="list"></div><p><a href="/">主页</a></p>
 ${syncScript()}
 <script>
