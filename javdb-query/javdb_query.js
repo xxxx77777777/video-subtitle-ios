@@ -247,9 +247,8 @@ renderF();syncPull();
     if (path === "updates") {
       const ck = typeof $persistentStore !== "undefined" ? ($persistentStore.read("javdb_cookie") || "") : "";
       if (!ck) return render("收藏演员新作", [], "还没拿到登录状态：先在 Safari 打开 javdb.com 登录您的账号，再回来刷新本页。");
-      let coll = "";
-      for (const base of MIRRORS) { coll = await getOnce(base + "/users/collection_actors", "DIRECT", { Cookie: ck }); if (coll && /\/actors\//.test(coll)) break; }
-      if (!coll || !/\/actors\//.test(coll)) coll = await getOnce(BASE + "/users/collection_actors", "兜底切换", { Cookie: ck });
+      let coll = await getOnce(BASE + "/users/collection_actors", "兜底切换", { Cookie: ck });
+      if (!coll || !/collection|收藏|演員|演员/.test(coll)) { for (const base of MIRRORS) { const c2 = await getOnce(base + "/users/collection_actors", "DIRECT", { Cookie: ck }); if (c2) { coll = c2; break; } } }
       const actors = [], seenA = {};
       const are = /href="\/actors\/([A-Za-z0-9]+)"[^>]*>([^<]{1,30})</g; let am2;
       while ((am2 = are.exec(coll)) !== null && actors.length < 30) {
