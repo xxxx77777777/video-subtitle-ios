@@ -15,7 +15,7 @@ function esc(s) {
   return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 function clean(s) {
-  return String(s || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  return String(s || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
 }
 function coverUrl(id) {
   return id ? "https://c0.jdbstatic.com/covers/" + id.slice(0, 2).toLowerCase() + "/" + id + ".jpg" : "";
@@ -58,7 +58,7 @@ function parseList(htmlText, limit) {
     if (t) { item.code = clean(t[1]); item.title = clean(t[2]); }
     if (!item.title) { const tt = block.match(/title="([^"]+)"/); if (tt) item.title = clean(tt[1]); }
     const c = block.match(/<img[^>]+src="([^"]*covers\/[^"]+)"/);
-    if (c) item.cover = c[1].replace(/&amp;/g, "&");
+    if (c) item.cover = c[1].replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     const d = block.match(/(\d{4}-\d{2}-\d{2})/);
     if (d) item.date = d[1];
     const du = block.match(/(\d+)\s*(?:分鐘|分钟|分)/);
@@ -226,19 +226,24 @@ renderF();syncPull();
         const txt = clean(im[1]); if (txt && !/磁力|下載|下载/.test(txt)) infos.push(txt);
       }
       const imgs = [], seenI = {};
-      const imgRe = /class="tile-item"[^>]*href="([^"]+)"/g; let gm;
-      while ((gm = imgRe.exec(html)) !== null && imgs.length < 30) { const u = gm[1].replace(/&amp;/g, "&"); if (!seenI[u]) { seenI[u] = 1; imgs.push(u); } }
+      const imgRe = /class="tile-item"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g; let gm;
+      while ((gm = imgRe.exec(html)) !== null && imgs.length < 30) {
+        let large = gm[1].replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'"); if (large.startsWith("//")) large = "https:" + large; if (large.startsWith("/")) large = BASE + large;
+        const sm = gm[2].match(/src="([^"]+)"/); let thumb = sm ? sm[1].replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'") : large;
+        if (thumb.startsWith("//")) thumb = "https:" + thumb; if (thumb.startsWith("/")) thumb = BASE + thumb;
+        if (!seenI[large]) { seenI[large] = 1; imgs.push({ thumb: thumb, large: large }); }
+      }
       const vidM = html.match(/<source[^>]+src="([^"]+\.mp4[^"]*)"/) || html.match(/data-src="([^"]+\.mp4[^"]*)"/) || html.match(/"(https?:[^"]+\.mp4[^"]*)"/);
-      const trailer = vidM ? vidM[1].replace(/&amp;/g, "&") : "";
+      const trailer = vidM ? vidM[1].replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'") : "";
       const reviews = [];
       const revRe = /class="review-item"[^>]*>([\s\S]*?)(?=class="review-item"|<\/section>|$)/g; let rm;
       while ((rm = revRe.exec(html)) !== null && reviews.length < 30) { const t = clean(rm[1]); if (t.length > 2) reviews.push(t.slice(0, 600)); }
-      const body = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>*{box-sizing:border-box}body{font-family:-apple-system,sans-serif;margin:0 auto;max-width:760px;padding:18px 14px 36px;background:#232325;color:#f2f2f2;line-height:1.55}h3{font-size:20px;line-height:1.45}.cover{width:100%;border-radius:16px}.info{background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:6px 14px;margin:14px 0}.info div{padding:8px 0;border-bottom:1px solid #3a3a3d}.info div:last-child{border:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid img{width:100%;border-radius:12px;aspect-ratio:3/2;object-fit:cover}video{width:100%;border-radius:16px;background:#000}.rev{background:#2e2e30;border-radius:14px;padding:12px;margin:10px 0;color:#ddd}a{color:#d6d6da}h4{margin:20px 0 10px}</style></head><body>
+      const body = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>*{box-sizing:border-box}body{font-family:-apple-system,sans-serif;margin:0 auto;max-width:760px;padding:18px 14px 36px;background:#232325;color:#f2f2f2;line-height:1.55}h3{font-size:20px;line-height:1.45}.cover{width:100%;border-radius:16px}.info{background:#2e2e30;border:1px solid #414145;border-radius:16px;padding:6px 14px;margin:14px 0}.info div{padding:8px 0;border-bottom:1px solid #3a3a3d}.info div:last-child{border:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid img{width:100%;border-radius:12px;aspect-ratio:3/2;object-fit:cover;background:#1c1c1e}#lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:99;align-items:center;justify-content:center;padding:12px}#lb img{max-width:100%;max-height:100%;border-radius:12px}video{width:100%;border-radius:16px;background:#000}.rev{background:#2e2e30;border-radius:14px;padding:12px;margin:10px 0;color:#ddd}a{color:#d6d6da}h4{margin:20px 0 10px}</style></head><body>
       <h3>${esc(title)}</h3>
       <img class="cover" src="${esc(coverUrl(vid))}">
       ${trailer ? `<h4>预告</h4><video controls playsinline preload="metadata" src="${esc(trailer)}"></video>` : ""}
       <h4>详细介绍</h4><div class="info">${infos.map(x => `<div>${esc(x)}</div>`).join("") || "<div>暂无</div>"}</div>
-      ${imgs.length ? `<h4>照片（${imgs.length}）</h4><div class="grid">${imgs.map(u => `<a href="${esc(u)}"><img loading="lazy" src="${esc(u)}"></a>`).join("")}</div>` : ""}
+      ${imgs.length ? `<h4>照片（${imgs.length}）</h4><div class="grid">${imgs.map(u => `<img loading="lazy" src="${esc(u.thumb)}" data-large="${esc(u.large)}" onclick="showImg(this)">`).join("")}</div><div id="lb" onclick="this.style.display='none'"><img id="lbi"></div><script>function showImg(el){var lb=document.getElementById('lb');document.getElementById('lbi').src=el.dataset.large;lb.style.display='flex';}<\/script>` : ""}
       <h4>评论（${reviews.length}）</h4>${reviews.length ? reviews.map(r => `<div class="rev">${esc(r)}</div>`).join("") : "<p>没读到评论，可能需要登录或暂无评论。</p>"}
       <p><a href="/">主页</a> · <a href="${esc(BASE + "/v/" + vid)}">原站详情</a></p></body></html>`;
       return $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: body } });
@@ -259,7 +264,7 @@ renderF();syncPull();
         if (/演员|演員|库|庫|歐美|欧美/.test(nm)) continue;
         seenA[id] = 1; actors.push({ id: id, name: nm });
       }
-      if (!actors.length) return render("收藏演员新作", [], "没读到收藏演员，可能登录已过期：重新在 Safari 登录 javdb.com 后再刷新。调试：" + lastDebug);
+      if (!actors.length) return render("收藏演员新作", [], "没读到收藏演员。登录状态长度 " + ck.length + "，字段：" + ck.split(";").map(x=>x.split("=")[0].trim()).join(",") + "。调试：" + lastDebug);
       const all = [];
       for (const a of actors) {
         const pg = await get("/actors/" + a.id + "?page=1");
