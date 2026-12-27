@@ -1,0 +1,6 @@
+#!name=封面防盗链修复
+#!desc=给 moji 封面加 Referer
+[Rewrite]
+^http://oss4liview\.moji\.com/ header-replace Referer https://www.moji.com/
+[Mitm]
+hostname = oss4liview.moji.com
