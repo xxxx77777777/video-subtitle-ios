@@ -3384,6 +3384,30 @@ if (byTitle.length === 1) return byTitle;
 return eps.filter(function (ep) { return parseInt(ep.episodeNumber, 10) === target; });
 }
 
+
+function jstvSeasonNum(title) {
+var t = String(title || "");
+var cn = {"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+var m = t.match(/第([一二三四五六七八九十\d]+)季/);
+if (m) return cn[m[1]] || parseInt(m[1], 10) || 1;
+m = t.match(/Season\s*(\d+)/i) || t.match(/\bS(\d{1,2})\b/);
+if (m) return parseInt(m[1], 10) || 1;
+return 1;
+}
+function jstvYearNum(title) {
+var m = String(title || "").match(/\((\d{4})\)/);
+return m ? parseInt(m[1], 10) : 0;
+}
+function sortAnimesLatestFirst(animes) {
+return animes.map(function (a, i) { return { a: a, i: i }; }).sort(function (x, y) {
+var sx = jstvSeasonNum(x.a.cleanTitle || x.a.animeTitle), sy = jstvSeasonNum(y.a.cleanTitle || y.a.animeTitle);
+if (sy !== sx) return sy - sx;
+var yx = jstvYearNum(x.a.animeTitle), yy = jstvYearNum(y.a.animeTitle);
+if (yy !== yx) return yy - yx;
+return x.i - y.i;
+}).map(function (x) { return x.a; });
+}
+
 function doSearch(keyword, light, epParam) {
 if (epParam) { doSearchLive(keyword, light, epParam); return; }
 if (redisOn) {
@@ -3447,6 +3471,8 @@ cp.episodes = feps;
 return cp;
 }).filter(function (a) { return !!a; });
 }
+out = sortAnimesLatestFirst(out);
+console.log("[本地弹幕] JSTV诊断排序: " + out.slice(0, 6).map(function (a) { return a.animeTitle; }).join(" / "));
 var label = (localB ? "bilibili" : "") + (localT ? (localB ? "+tencent" : "tencent") : "") + (localY ? ((localB || localT) ? "+youku" : "youku") : "") + (localQ ? ((localB || localT || localY) ? "+iqiyi" : "iqiyi") : "") + (localM ? ((localB || localT || localY || localQ) ? "+imgo" : "imgo") : "") + (remote ? (local ? "+server" : "server") : "");
 if (redisOn && out.length && !epParam) {
 redisSet("loon:s:" + (light ? "a:" : "e:") + keyword, JSON.stringify(out), 600, 2000).then(function () {
