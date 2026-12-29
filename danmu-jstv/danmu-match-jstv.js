@@ -3572,6 +3572,7 @@ if (mSearch && !epParam) {
   var kwParsed = extractTitleSeasonEpisode(kw);
   if (kwParsed && kwParsed.episode) { kw = kwParsed.title; epParam = String(kwParsed.episode); console.log("[本地弹幕] JSTV集号解析: " + kw + " 第" + epParam + "集"); }
 }
+console.log("[本地弹幕] JSTV诊断 search关键词: " + kw + " 集号参数: " + (epParam || "无"));
 doSearch(kw, !!mSearchAnime, mSearch ? epParam : "");
 return;
 }
@@ -3701,6 +3702,7 @@ if (rawName && !/S\d+E\d+/i.test(rawName) && !/第\s*\d+\s*[集话回]/.test(raw
   var bodyEpNum = String(bodyEp).match(/(\d+)/);
   if (bodyEpNum) rawName = rawName + " 第" + bodyEpNum[1] + "集";
 }
+console.log("[本地弹幕] JSTV诊断 match原始标题: " + rawName + " body字段: " + Object.keys(body).join(","));
 var pf = parseFileName(rawName);
 var parsed = extractTitleSeasonEpisode(pf.cleanFileName);
 var title = parsed.title;
