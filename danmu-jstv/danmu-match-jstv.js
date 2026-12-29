@@ -3131,6 +3131,7 @@ return out;
 }
 function emitSearch(animes, sourceName, light) {
 console.log("[本地弹幕] 搜索(" + sourceName + ")命中 " + animes.length + " 条");
+rememberSearchRegistry(animes);
 var out = animes.map(function (a) {
 if (!a.__local) return a;
 var c = {};
@@ -3398,14 +3399,51 @@ function jstvYearNum(title) {
 var m = String(title || "").match(/\((\d{4})\)/);
 return m ? parseInt(m[1], 10) : 0;
 }
-function sortAnimesLatestFirst(animes) {
-return animes.map(function (a, i) { return { a: a, i: i }; }).sort(function (x, y) {
-var sx = jstvSeasonNum(x.a.cleanTitle || x.a.animeTitle), sy = jstvSeasonNum(y.a.cleanTitle || y.a.animeTitle);
-if (sy !== sx) return sy - sx;
-var yx = jstvYearNum(x.a.animeTitle), yy = jstvYearNum(y.a.animeTitle);
-if (yy !== yx) return yy - yx;
-return x.i - y.i;
-}).map(function (x) { return x.a; });
+
+
+var JSTV_PREF_KEY = "danmu_jstv_pref_v1";
+var JSTV_REG_KEY = "danmu_jstv_registry_v1";
+var jstvKeyword = "";
+function loadJstvPref() { try { return JSON.parse($persistentStore.read(JSTV_PREF_KEY) || "{}"); } catch (e) { return {}; } }
+function parseSeasonMap() {
+var map = {};
+String(args.SeasonMap || "").split(/[;；]/).forEach(function (part) {
+var kv = part.split(/[=：:]/);
+if (kv.length < 2) return;
+var name = kv[0].trim(), season = jstvSeasonNum(kv.slice(1).join("=").trim());
+if (name) map[name] = season;
+});
+return map;
+}
+function sortByPreference(animes, keyword) {
+var pref = loadJstvPref()[keyword];
+var mapped = parseSeasonMap()[keyword];
+if (!pref && !mapped) return animes;
+function score(a) {
+var season = jstvSeasonNum(a.cleanTitle || a.animeTitle);
+var sc = 0;
+if (mapped && season === mapped) sc += 10;
+if (pref && season === pref.season) sc += 20;
+if (pref && pref.source && a.source === pref.source && season === pref.season) sc += 5;
+return sc;
+}
+var sorted = animes.map(function (a, i) { return { a: a, i: i, sc: score(a) }; })
+.sort(function (x, y) { return (y.sc - x.sc) || (x.i - y.i); })
+.map(function (x) { return x.a; });
+console.log("[本地弹幕] JSTV偏好排序: " + keyword + " 手动=" + (pref ? ("第" + pref.season + "季/" + (pref.source || "")) : "无") + " 映射=" + (mapped ? ("第" + mapped + "季") : "无") + " 首选=" + (sorted[0] ? sorted[0].animeTitle : ""));
+return sorted;
+}
+function rememberSearchRegistry(animes) {
+if (!jstvKeyword) return;
+try {
+var reg = JSON.parse($persistentStore.read(JSTV_REG_KEY) || "{}");
+animes.forEach(function (a) {
+if (a.animeId) reg[String(a.animeId)] = { keyword: jstvKeyword, title: a.cleanTitle || a.animeTitle, source: a.source || "", season: jstvSeasonNum(a.cleanTitle || a.animeTitle), t: Date.now() };
+});
+var keys = Object.keys(reg).sort(function (x, y) { return (reg[x].t || 0) - (reg[y].t || 0); });
+while (keys.length > 300) { delete reg[keys.shift()]; }
+$persistentStore.write(JSON.stringify(reg), JSTV_REG_KEY);
+} catch (e) {}
 }
 
 function doSearch(keyword, light, epParam) {
@@ -3471,8 +3509,7 @@ cp.episodes = feps;
 return cp;
 }).filter(function (a) { return !!a; });
 }
-out = sortAnimesLatestFirst(out);
-console.log("[本地弹幕] JSTV诊断排序: " + out.slice(0, 6).map(function (a) { return a.animeTitle; }).join(" / "));
+out = sortByPreference(out, keyword);
 var label = (localB ? "bilibili" : "") + (localT ? (localB ? "+tencent" : "tencent") : "") + (localY ? ((localB || localT) ? "+youku" : "youku") : "") + (localQ ? ((localB || localT || localY) ? "+iqiyi" : "iqiyi") : "") + (localM ? ((localB || localT || localY || localQ) ? "+imgo" : "imgo") : "") + (remote ? (local ? "+server" : "server") : "");
 if (redisOn && out.length && !epParam) {
 redisSet("loon:s:" + (light ? "a:" : "e:") + keyword, JSON.stringify(out), 600, 2000).then(function () {
@@ -3599,6 +3636,7 @@ if (mSearch && !epParam) {
   if (kwParsed && kwParsed.episode) { kw = kwParsed.title; epParam = String(kwParsed.episode); console.log("[本地弹幕] JSTV集号解析: " + kw + " 第" + epParam + "集"); }
 }
 console.log("[本地弹幕] JSTV诊断 search关键词: " + kw + " 集号参数: " + (epParam || "无"));
+jstvKeyword = kw;
 doSearch(kw, !!mSearchAnime, mSearch ? epParam : "");
 return;
 }
@@ -3692,6 +3730,16 @@ return;
 }
 
 if (mBangumi) {
+try {
+var jreg = JSON.parse($persistentStore.read(JSTV_REG_KEY) || "{}");
+var jentry = jreg[mBangumi[1]];
+if (jentry && jentry.keyword) {
+var prefs = loadJstvPref();
+prefs[jentry.keyword] = { season: jentry.season, source: jentry.source, title: jentry.title, t: Date.now() };
+$persistentStore.write(JSON.stringify(prefs), JSTV_PREF_KEY);
+console.log("[本地弹幕] JSTV手动选择记忆: " + jentry.keyword + " -> 第" + jentry.season + "季 " + jentry.title);
+}
+} catch (e) {}
 var reg = loadAnimeRegistry();
 var entry = reg[mBangumi[1]];
 if (entry && entry.episodes && entry.episodes.length) {
