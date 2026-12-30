@@ -3415,13 +3415,28 @@ if (name) map[name] = season;
 });
 return map;
 }
+function autoSeason(keyword) {
+try {
+var last = JSON.parse($persistentStore.read("danmu_jstv_lastplay_v1") || "null");
+if (!last || !last.hash || Date.now() - last.t > 15 * 60 * 1000) return 0;
+var map = JSON.parse($persistentStore.read("danmu_jstv_playmap_v1") || "{}");
+var hit = map[last.hash];
+if (!hit) return 0;
+var base = String(hit.name || "").replace(/第\s*[0-9一二三四五六七八九十]+\s*季.*$/, "").trim();
+if (base && keyword && base.indexOf(keyword) < 0 && keyword.indexOf(base) < 0) return 0;
+console.log("[本地弹幕] JSTV自动识别 当前播放: " + hit.name + " 第" + hit.ep + "集 -> 第" + hit.season + "季");
+return hit.season || 0;
+} catch (e) { return 0; }
+}
 function sortByPreference(animes, keyword) {
 var pref = loadJstvPref()[keyword];
 var mapped = parseSeasonMap()[keyword];
-if (!pref && !mapped) return animes;
+var auto = autoSeason(keyword);
+if (!pref && !mapped && !auto) return animes;
 function score(a) {
 var season = jstvSeasonNum(a.cleanTitle || a.animeTitle);
 var sc = 0;
+if (auto && season === auto) sc += 40;
 if (mapped && season === mapped) sc += 10;
 if (pref && season === pref.season) sc += 20;
 if (pref && pref.source && a.source === pref.source && season === pref.season) sc += 5;
@@ -3430,7 +3445,7 @@ return sc;
 var sorted = animes.map(function (a, i) { return { a: a, i: i, sc: score(a) }; })
 .sort(function (x, y) { return (y.sc - x.sc) || (x.i - y.i); })
 .map(function (x) { return x.a; });
-console.log("[本地弹幕] JSTV偏好排序: " + keyword + " 手动=" + (pref ? ("第" + pref.season + "季/" + (pref.source || "")) : "无") + " 映射=" + (mapped ? ("第" + mapped + "季") : "无") + " 首选=" + (sorted[0] ? sorted[0].animeTitle : ""));
+console.log("[本地弹幕] JSTV偏好排序: " + keyword + " 手动=" + (pref ? ("第" + pref.season + "季/" + (pref.source || "")) : "无") + " 映射=" + (mapped ? ("第" + mapped + "季") : "无") + " 自动=" + (auto ? ("第" + auto + "季") : "无") + " 首选=" + (sorted[0] ? sorted[0].animeTitle : ""));
 return sorted;
 }
 function rememberSearchRegistry(animes) {
